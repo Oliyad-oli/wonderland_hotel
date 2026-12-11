@@ -1,20 +1,15 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Wonderland Hotel Harar — Official Website
 
-# Run and deploy your AI Studio app
+A mobile-first, trilingual (**English**, **Afaan Oromoo**, and **Amharic**) website for **Wonderland Hotel**, located 50 meters outside historic Jugol Old City Gate on Amir Mahfuz Street / Charleville Avenue in Harar, Ethiopia.
 
-This contains everything you need to run your app locally.
+## Features
+- **Trilingual Interface:** Instant language switching between **English**, **Afaan Oromoo**, and **አማርኛ**.
+- **Mobile-First Design:** Responsive layout with a sticky mobile call/booking bar and custom Harari-inspired SVG favicon.
+- **Authentic Media Gallery:** Displays real `.webp` property photos from `public/images/wonderland/`.
+- **Direct Booking:** Interactive room selection and instant WhatsApp/phone reservation (`+251 98 566 4545`).
 
-View your app in AI Studio: https://ai.studio/apps/5e054350-2269-4400-988f-58d48714caf7
+## Quick Start
+1. **Install dependencies:**
+   ```bash
+   npm install
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
