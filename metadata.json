@@ -1,0 +1,6 @@
+{
+  "name": "Wonderland Hotel – Harar, Ethiopia",
+  "description": "Discover comfort and Ethiopian hospitality at Wonderland Hotel in Harar, 50 meters from the historic Jugol Gate. Browse rooms, dining, wellness, cultural guides, and online reservations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
