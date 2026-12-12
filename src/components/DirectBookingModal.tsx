@@ -132,7 +132,7 @@ export function DirectBookingModal({
       aria-labelledby="booking-modal-title"
       className="fixed inset-0 z-50 bg-[#160D0A]/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="bg-[#FAF6F0] text-[#241714] w-full sm:max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-2xl border border-[#DFD2C0] shadow-2xl flex flex-col overflow-hidden">
+      <div className="bg-[#FAF6F0] text-[#241714] w-full min-w-0 sm:max-w-2xl max-h-[92vh] rounded-t-3xl sm:rounded-2xl border border-[#DFD2C0] shadow-2xl flex flex-col overflow-hidden">
         {/* Modal Header */}
         <div className="px-5 sm:px-6 py-4 bg-[#241714] text-[#FAF6F0] flex items-center justify-between gap-4 shrink-0">
           <div className="min-w-0">
@@ -152,7 +152,7 @@ export function DirectBookingModal({
         </div>
 
         {/* Modal Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5">
+        <div className="min-w-0 p-4 sm:p-6 overflow-y-auto space-y-5">
           {confirmedReservation ? (
             <div className="space-y-5" data-testid="modal-booking-confirmation">
               <div className="flex items-start gap-3 text-[#1F5E3B] bg-[#ECF7F0] border border-[#BFE2CC] rounded-xl p-4">

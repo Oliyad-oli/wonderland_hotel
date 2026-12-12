@@ -28,8 +28,7 @@ export function HeroSection({
   onBookStay,
   onSearchAvailability,
 }: HeroSectionProps) {
-  // Hero Banner strictly uses unnamed.webp with fetchpriority="high"
-  const heroPhoto = getPhotoById('jugol-gate-sunset');
+  const heroPhoto = getPhotoById('exterior-facade-day');
   const [checkIn, setCheckIn] = useState(initialCheckIn);
   const [checkOut, setCheckOut] = useState(initialCheckOut);
   const [guests, setGuests] = useState(2);
@@ -50,7 +49,7 @@ export function HeroSection({
       id="home"
       className="relative min-h-[88vh] lg:min-h-screen flex flex-col justify-end pt-20 pb-8 md:pb-12 overflow-hidden bg-[#241714]"
     >
-      {/* Real Wonderland Hotel / Jugol Avenue Photograph (unnamed.webp) */}
+      {/* Wonderland Hotel exterior */}
       <img
         src={heroPhoto.src}
         alt={getPhotoTitle(heroPhoto, lang)}
@@ -72,7 +71,7 @@ export function HeroSection({
             {t.hero.kicker}
           </p>
 
-          <h1 className="font-display text-3xl sm:text-5xl lg:text-[58px] font-semibold text-[#FAF6F0] leading-[1.08] tracking-tight">
+          <h1 className="font-display text-3xl sm:text-5xl lg:text-[58px] font-semibold text-[#FAF6F0] leading-[1.08] tracking-tight break-words">
             {t.hero.headline}
           </h1>
 
@@ -104,7 +103,7 @@ export function HeroSection({
           aria-label="Search room availability"
           className="bg-[#FAF6F0] text-[#241714] rounded-xl shadow-2xl border border-[#DFD2C0] p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 items-end"
         >
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="hero-checkin"
               className="flex items-center gap-1.5 text-xs font-semibold text-[#5C4E44] mb-1.5"
@@ -122,7 +121,7 @@ export function HeroSection({
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="hero-checkout"
               className="flex items-center gap-1.5 text-xs font-semibold text-[#5C4E44] mb-1.5"
@@ -140,7 +139,7 @@ export function HeroSection({
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="hero-guests"
               className="flex items-center gap-1.5 text-xs font-semibold text-[#5C4E44] mb-1.5"
@@ -162,7 +161,7 @@ export function HeroSection({
             </select>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label
               htmlFor="hero-roomtype"
               className="block text-xs font-semibold text-[#5C4E44] mb-1.5"

@@ -362,7 +362,7 @@ export function ExploreHararSection({ lang, t }: ExploreHararSectionProps) {
                     style={{ left: `${lm.x}%`, top: `${lm.y}%` }}
                     aria-pressed={isSelected}
                     aria-label={`${lmName} (${lm.distance})`}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] sm:min-h-[34px] px-2.5 py-1 rounded-md text-xs font-semibold shadow-sm transition-transform flex items-center justify-center gap-1 whitespace-nowrap ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-md text-xs font-semibold shadow-sm transition-transform flex items-center justify-center gap-1 whitespace-nowrap ${
                       lm.isHotel
                         ? 'bg-[#241714] text-[#E8C97F] border border-[#C59B43] z-20 scale-105'
                         : isSelected
