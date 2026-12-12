@@ -21,6 +21,7 @@ import type {
   UserRole,
 } from '../../types/hotel.ts';
 import { formatETB } from '../../utils/bookingMath.ts';
+import { localStore, LocalStoreError } from '../../data/localStore.ts';
 
 interface AdminDashboardProps {
   token: string;
@@ -64,13 +65,9 @@ export function AdminDashboard({ token, onPublicDataChanged }: AdminDashboardPro
   const loadOverview = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/overview', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const json: AdminOverviewData = await res.json();
-        setData(json);
-        setSettingsDraft(json.settings);
+      const json = localStore.getAdminOverview(token);
+      setData(json);
+      setSettingsDraft(json.settings);
         const drafts: Record<
           string,
           { nonRefundablePrice: string; freeCancellationPrice: string; totalUnits: string }
@@ -82,8 +79,7 @@ export function AdminDashboard({ token, onPublicDataChanged }: AdminDashboardPro
             totalUnits: String(c.totalUnits),
           };
         }
-        setPriceDrafts(drafts);
-      }
+      setPriceDrafts(drafts);
     } finally {
       setLoading(false);
     }
@@ -97,40 +93,27 @@ export function AdminDashboard({ token, onPublicDataChanged }: AdminDashboardPro
     const draft = priceDrafts[categoryId];
     if (!draft) return;
     setNotice(null);
-    const res = await fetch(`/api/admin/rooms/categories/${categoryId}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
+    try {
+      const category = localStore.updateRoomCategory(token, categoryId, {
         nonRefundablePrice: Number(draft.nonRefundablePrice),
         freeCancellationPrice: Number(draft.freeCancellationPrice),
         totalUnits: Number(draft.totalUnits),
-      }),
-    });
-    const json = await res.json();
-    if (res.ok) {
-      setNotice(`Updated rates and capacity for ${json.category.name}. Public website synced.`);
+      });
+      setNotice(`Updated rates and capacity for ${category.name}. Public website synced.`);
       await loadOverview();
       onPublicDataChanged();
-    } else {
-      setNotice(json.error || 'Could not update room category.');
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not update room category.');
     }
   };
 
   const handleUnitStatus = async (unitId: string, status: RoomUnit['status']) => {
-    const res = await fetch(`/api/admin/rooms/units/${unitId}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ status }),
-    });
-    if (res.ok) {
+    try {
+      localStore.updateRoomUnit(token, unitId, status);
       await loadOverview();
       onPublicDataChanged();
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not update room status.');
     }
   };
 
@@ -139,127 +122,86 @@ export function AdminDashboard({ token, onPublicDataChanged }: AdminDashboardPro
     status: ReservationStatus,
     assignedRoomNumber?: string
   ) => {
-    const res = await fetch(`/api/admin/reservations/${id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ status, assignedRoomNumber }),
-    });
-    if (res.ok) {
+    try {
+      localStore.updateReservation(token, id, status, assignedRoomNumber);
       setNotice('Reservation updated.');
       await loadOverview();
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not update reservation.');
     }
   };
 
   const handleCreateUser = async (e: FormEvent) => {
     e.preventDefault();
     setNotice(null);
-    const res = await fetch('/api/admin/users', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
+    try {
+      const user = localStore.createUser(token, {
         fullName: newUserName,
         email: newUserEmail,
         phone: newUserPhone,
         role: newUserRole,
         password: newUserPass,
         department: newUserDept,
-      }),
-    });
-    const json = await res.json();
-    if (res.ok) {
-      setNotice(`Created ${json.user.role} account for ${json.user.email}.`);
+      });
+      setNotice(`Created ${user.role} account for ${user.email}.`);
       setNewUserName('');
       setNewUserEmail('');
       setNewUserPass('');
       await loadOverview();
-    } else {
-      setNotice(json.error || 'Could not create user.');
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not create user.');
     }
   };
 
   const handleUserToggleActive = async (u: PublicUser) => {
-    const res = await fetch(`/api/admin/users/${u.id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ active: !u.active }),
-    });
-    const json = await res.json();
-    if (res.ok) {
-      setNotice(`Account for ${u.email} ${json.user.active ? 'activated' : 'suspended'}.`);
+    try {
+      const user = localStore.updateUser(token, u.id, { active: !u.active });
+      setNotice(`Account for ${u.email} ${user.active ? 'activated' : 'suspended'}.`);
       await loadOverview();
-    } else {
-      setNotice(json.error || 'Unable to change user status.');
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Unable to change user status.');
     }
   };
 
   const handleUserRoleChange = async (u: PublicUser, role: UserRole) => {
-    const res = await fetch(`/api/admin/users/${u.id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ role }),
-    });
-    if (res.ok) {
+    try {
+      localStore.updateUser(token, u.id, { role });
       setNotice(`Updated ${u.fullName} permission role to ${role}.`);
       await loadOverview();
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Unable to change user role.');
     }
   };
 
   const handleToggleService = async (srv: HotelService) => {
-    const res = await fetch(`/api/admin/services/${srv.id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ active: !srv.active }),
-    });
-    if (res.ok) {
+    try {
+      localStore.updateService(token, srv.id, { active: !srv.active });
       await loadOverview();
       onPublicDataChanged();
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not update service.');
     }
   };
 
   const handleSaveSettings = async (e: FormEvent) => {
     e.preventDefault();
     if (!settingsDraft) return;
-    const res = await fetch('/api/admin/settings', {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(settingsDraft),
-    });
-    if (res.ok) {
+    try {
+      localStore.updateSettings(token, settingsDraft);
       setNotice('Website content and hotel policies updated.');
       await loadOverview();
       onPublicDataChanged();
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not update settings.');
     }
   };
 
   const handleMarkInquiryReplied = async (id: string) => {
-    const res = await fetch(`/api/admin/inquiries/${id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ status: 'replied' }),
-    });
-    if (res.ok) {
+    try {
+      localStore.updateInquiry(token, id, 'replied');
       await loadOverview();
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not update inquiry.');
     }
   };
 

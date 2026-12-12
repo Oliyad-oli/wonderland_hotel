@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CreditCard, Download, Printer, Receipt, X } from 'lucide-react';
 import type { PaymentMethod, PaymentTransaction, Reservation } from '../../types/hotel.ts';
 import { calculateBalanceDue, formatETB } from '../../utils/bookingMath.ts';
+import { localStore, LocalStoreError } from '../../data/localStore.ts';
 
 interface CashierDashboardProps {
   token: string;
@@ -40,15 +41,10 @@ export function CashierDashboard({ token }: CashierDashboardProps) {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/cashier/overview', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setReservations(data.reservations || []);
-        setTransactions(data.transactions || []);
-        setSummary(data.summary);
-      }
+      const data = localStore.getCashierOverview(token);
+      setReservations(data.reservations);
+      setTransactions(data.transactions);
+      setSummary(data.summary);
     } finally {
       setLoading(false);
     }
@@ -72,30 +68,20 @@ export function CashierDashboard({ token }: CashierDashboardProps) {
     setProcessing(true);
     setNotice(null);
     try {
-      const res = await fetch('/api/cashier/payments', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          reservationId: activeBill.id,
-          amount: Number(payAmount),
-          method: payMethod,
-          notes: payNotes,
-        }),
+      const data = localStore.recordPayment(token, {
+        reservationId: activeBill.id,
+        amount: Number(payAmount),
+        method: payMethod,
+        notes: payNotes,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setNotice(data.error || 'Payment failed.');
-        return;
-      }
       setNotice(
         `Recorded ${formatETB(data.transaction.amount)} (${data.transaction.receiptNumber}) for ${activeBill.referenceCode}.`
       );
       setActiveBill(null);
       setReceiptTxn(data.transaction);
       await loadData();
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Payment failed.');
     } finally {
       setProcessing(false);
     }
@@ -103,16 +89,12 @@ export function CashierDashboard({ token }: CashierDashboardProps) {
 
   const handleVoid = async (txnId: string) => {
     setNotice(null);
-    const res = await fetch(`/api/cashier/transactions/${txnId}/void`, {
-      method: 'PATCH',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const data = await res.json();
-    if (res.ok) {
+    try {
+      const data = localStore.voidTransaction(token, txnId);
       setNotice(`Voided transaction ${data.transaction.receiptNumber}.`);
       await loadData();
-    } else {
-      setNotice(data.error || 'Could not void transaction.');
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not void transaction.');
     }
   };
 

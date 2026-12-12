@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, KeyRound, Lock, ShieldCheck, UserPlus } from 'lucide-react';
 import type { BootstrapStatus, PublicUser, UserRole } from '../../types/hotel.ts';
+import { localStore, LocalStoreError } from '../../data/localStore.ts';
 
 interface PortalAuthViewProps {
   bootstrapStatus: BootstrapStatus;
@@ -55,23 +56,12 @@ export function PortalAuthView({
     setErrorMsg(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: isEnvRolePasscode ? undefined : email,
-          password,
-          role: selectedRole,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Authentication failed.');
-        return;
-      }
+      const data = localStore.login(email, password, selectedRole);
       onAuthenticated(data.token, data.user);
-    } catch {
-      setErrorMsg('Unable to reach hotel authentication server.');
+    } catch (error) {
+      setErrorMsg(
+        error instanceof LocalStoreError ? error.message : 'Authentication failed.'
+      );
     } finally {
       setLoading(false);
     }
@@ -82,24 +72,17 @@ export function PortalAuthView({
     setErrorMsg(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: regName,
-          phone: regPhone,
-          email: regEmail,
-          password: regPassword,
-        }),
+      const data = localStore.register({
+        fullName: regName,
+        phone: regPhone,
+        email: regEmail,
+        password: regPassword,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Registration failed.');
-        return;
-      }
       onAuthenticated(data.token, data.user);
-    } catch {
-      setErrorMsg('Unable to register guest account right now.');
+    } catch (error) {
+      setErrorMsg(
+        error instanceof LocalStoreError ? error.message : 'Registration failed.'
+      );
     } finally {
       setLoading(false);
     }
@@ -110,26 +93,11 @@ export function PortalAuthView({
     setErrorMsg(null);
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/bootstrap-staff', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          adminName,
-          adminEmail,
-          adminPassword,
-          managerPassword,
-          cashierPassword,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Setup failed.');
-        return;
-      }
-      onBootstrapCompleted();
-      onAuthenticated(data.token, data.user);
-    } catch {
-      setErrorMsg('Network error completing initial hotel setup.');
+      throw new LocalStoreError('Initial staff setup is already complete.');
+    } catch (error) {
+      setErrorMsg(
+        error instanceof LocalStoreError ? error.message : 'Setup failed.'
+      );
     } finally {
       setLoading(false);
     }
@@ -339,7 +307,7 @@ export function PortalAuthView({
                     Select Portal Role & Sign In
                   </h1>
                   <p className="text-sm text-[#5C4E44] mt-1">
-                    Access is strictly verified on the server by role permission.
+                    Demo accounts are stored locally in this browser and verified by role.
                   </p>
                 </div>
 
@@ -364,6 +332,13 @@ export function PortalAuthView({
                       <span className="block text-xs text-[#6B5E55] mt-0.5">{opt.hint}</span>
                     </button>
                   ))}
+                </div>
+
+                <div className="rounded-lg border border-[#E2D6C5] bg-[#FAF7F2] p-3 text-xs text-[#5C4E44]">
+                  <p className="font-semibold text-[#231712] mb-1">Demo sign-in credentials</p>
+                  <p>Guest: guest@wonderlandharar.com / guest123</p>
+                  <p>Cashier: cashier@wonderlandharar.com / cashier123</p>
+                  <p>Admin: admin@wonderlandharar.com / admin123</p>
                 </div>
 
                 {!isEnvRolePasscode && (

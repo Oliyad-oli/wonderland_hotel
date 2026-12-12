@@ -7,6 +7,7 @@ import type {
   RoomUnit,
 } from '../../types/hotel.ts';
 import { formatETB } from '../../utils/bookingMath.ts';
+import { localStore, LocalStoreError } from '../../data/localStore.ts';
 
 interface ManagerDashboardProps {
   token: string;
@@ -57,12 +58,7 @@ export function ManagerDashboard({ token }: ManagerDashboardProps) {
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/manager/analytics', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        setData(await res.json());
-      }
+      setData(localStore.getManagerAnalytics(token));
     } finally {
       setLoading(false);
     }
@@ -74,17 +70,12 @@ export function ManagerDashboard({ token }: ManagerDashboardProps) {
 
   const handleToggleReview = async (review: GuestReview) => {
     const nextStatus = review.status === 'published' ? 'hidden' : 'published';
-    const res = await fetch(`/api/manager/reviews/${review.id}`, {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ status: nextStatus }),
-    });
-    if (res.ok) {
+    try {
+      localStore.updateReviewStatus(token, review.id, nextStatus);
       setNotice(`Review by ${review.guestName} marked as ${nextStatus}.`);
       await loadAnalytics();
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not update review.');
     }
   };
 

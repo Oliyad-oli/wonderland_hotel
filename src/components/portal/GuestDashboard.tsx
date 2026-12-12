@@ -11,6 +11,7 @@ import {
   canGuestRequestCancellation,
   formatETB,
 } from '../../utils/bookingMath.ts';
+import { localStore, LocalStoreError } from '../../data/localStore.ts';
 
 interface GuestDashboardProps {
   token: string;
@@ -48,14 +49,9 @@ export function GuestDashboard({
   const fetchGuestData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/guest/reservations', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setReservations(data.reservations || []);
-        setTransactions(data.transactions || []);
-      }
+      const data = localStore.getGuestData(token);
+      setReservations(data.reservations);
+      setTransactions(data.transactions);
     } finally {
       setLoading(false);
     }
@@ -67,20 +63,12 @@ export function GuestDashboard({
 
   const handleCancelRequest = async (id: string) => {
     setNotice(null);
-    const res = await fetch(`/api/guest/reservations/${id}/cancel-request`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ reason: 'Requested via Guest Portal' }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setNotice(`Cancellation request submitted for ${data.reservation.referenceCode}.`);
+    try {
+      const reservation = localStore.requestCancellation(token, id);
+      setNotice(`Cancellation request submitted for ${reservation.referenceCode}.`);
       await fetchGuestData();
-    } else {
-      setNotice(data.error || 'Could not request cancellation.');
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not request cancellation.');
     }
   };
 
@@ -89,21 +77,10 @@ export function GuestDashboard({
     setSavingProfile(true);
     setNotice(null);
     try {
-      const res = await fetch('/api/auth/profile', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ fullName, phone }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        onUserUpdated(data.user);
-        setNotice('Profile details updated.');
-      } else {
-        setNotice(data.error || 'Could not update profile.');
-      }
+      onUserUpdated(localStore.updateProfile(token, fullName, phone));
+      setNotice('Profile details updated.');
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not update profile.');
     } finally {
       setSavingProfile(false);
     }
@@ -114,26 +91,16 @@ export function GuestDashboard({
     setSubmittingReview(true);
     setNotice(null);
     try {
-      const res = await fetch('/api/guest/reviews', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          rating: reviewRating,
-          roomCategoryName: reviewRoom,
-          comment: reviewComment,
-        }),
+      localStore.submitReview(token, {
+        rating: reviewRating,
+        roomCategoryName: reviewRoom,
+        comment: reviewComment,
       });
-      const data = await res.json();
-      if (res.ok) {
-        setReviewComment('');
-        setNotice('Thank you! Your guest review is now published.');
-        onReviewSubmitted();
-      } else {
-        setNotice(data.error || 'Could not submit review.');
-      }
+      setReviewComment('');
+      setNotice('Thank you! Your guest review is now published.');
+      onReviewSubmitted();
+    } catch (error) {
+      setNotice(error instanceof LocalStoreError ? error.message : 'Could not submit review.');
     } finally {
       setSubmittingReview(false);
     }

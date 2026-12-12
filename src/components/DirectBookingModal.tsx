@@ -10,6 +10,7 @@ import type {
   RoomCategory,
 } from '../types/hotel.ts';
 import { computeBookingQuote, formatETB } from '../utils/bookingMath.ts';
+import { localStore, LocalStoreError } from '../data/localStore.ts';
 
 interface DirectBookingModalProps {
   open: boolean;
@@ -100,33 +101,25 @@ export function DirectBookingModal({
 
     setSubmitting(true);
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (authToken) headers.Authorization = `Bearer ${authToken}`;
-
-      const res = await fetch('/api/reservations/inquiry', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          fullName,
-          phone,
-          email,
-          checkIn: draftBooking.checkIn,
-          checkOut: draftBooking.checkOut,
-          roomCategoryId: selectedCategory.id,
-          ratePlan: draftBooking.ratePlan,
-          guests: draftBooking.guests,
-          specialRequests,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Unable to save booking request.');
-        return;
-      }
-      setConfirmedReservation(data.reservation);
-      onBookingCreated(data.reservation);
-    } catch {
-      setErrorMsg('Network error saving booking request. Please call +251 98 566 4545.');
+      const reservation = localStore.createReservation({
+        fullName,
+        phone,
+        email,
+        checkIn: draftBooking.checkIn,
+        checkOut: draftBooking.checkOut,
+        roomCategoryId: selectedCategory.id,
+        ratePlan: draftBooking.ratePlan,
+        guests: draftBooking.guests,
+        specialRequests,
+      }, authToken || undefined);
+      setConfirmedReservation(reservation);
+      onBookingCreated(reservation);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof LocalStoreError
+          ? error.message
+          : 'Unable to save your booking. Please call +251 98 566 4545.'
+      );
     } finally {
       setSubmitting(false);
     }

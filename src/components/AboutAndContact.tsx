@@ -13,6 +13,7 @@ import { getPhotoById, getPhotoTitle } from '../data/hotelMedia.ts';
 import { getLocalizedAddress, type TranslationDictionary } from '../i18n/translations.ts';
 import type { GuestReview, HotelContentSettings, Language } from '../types/hotel.ts';
 import { HotelImage } from './HotelImage.tsx';
+import { localStore, LocalStoreError } from '../data/localStore.ts';
 
 interface AboutAndContactProps {
   lang: Language;
@@ -48,30 +49,17 @@ export function AboutAndContact({
     setErrorMsg(null);
     setSending(true);
     try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: name,
-          email,
-          phone,
-          subject,
-          message,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Could not send message.');
-        return;
-      }
+      localStore.submitContact({ fullName: name, email, phone, subject, message });
       setSent(true);
       setName('');
       setEmail('');
       setPhone('');
       setSubject('');
       setMessage('');
-    } catch {
-      setErrorMsg('Network error sending message.');
+    } catch (error) {
+      setErrorMsg(
+        error instanceof LocalStoreError ? error.message : 'Unable to save your message.'
+      );
     } finally {
       setSending(false);
     }

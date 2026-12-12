@@ -12,6 +12,7 @@ import { RoomsShowcase } from './components/RoomsShowcase.tsx';
 import { WelcomeAndHighlights } from './components/WelcomeAndHighlights.tsx';
 import { PortalShell } from './components/portal/PortalShell.tsx';
 import { getTranslations } from './i18n/translations.ts';
+import { localStore } from './data/localStore.ts';
 import type {
   BootstrapStatus,
   GuestReview,
@@ -86,9 +87,7 @@ export default function App() {
 
   const loadPublicData = useCallback(async () => {
     try {
-      const res = await fetch('/api/public/bootstrap');
-      if (!res.ok) throw new Error('Failed to load hotel data');
-      const data: PublicBootstrapPayload = await res.json();
+      const data = localStore.getPublicData();
       setPublicData(data);
       setLoadError(null);
       if (data.roomCategories.length > 0) {
